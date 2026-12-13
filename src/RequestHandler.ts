@@ -39,7 +39,7 @@ function IsAuthGraphQLError(errors: GraphQLErrorItem[]): boolean {
 
 export class RequestHandler {
     private readonly endpoint: string;
-    private readonly baseHeaders: Record<string, string>;
+    private baseHeaders: Record<string, string>;
     private readonly timeoutMs: number;
     private readonly fetchFn: typeof fetch;
     private cookieHeader: string;
@@ -67,6 +67,22 @@ export class RequestHandler {
 
     HasCookies(): boolean {
         return this.cookieHeader.length > 0;
+    }
+
+    SetHeader(name: string, value: string): void {
+        this.baseHeaders[name] = value;
+    }
+
+    SetHeaders(headers: Record<string, string>): void {
+        this.baseHeaders = { ...this.baseHeaders, ...headers };
+    }
+
+    ResetHeaders(): void {
+        this.baseHeaders = { ...DEFAULT_HEROHERO_HEADERS };
+    }
+
+    GetHeaders(): Record<string, string> {
+        return { ...this.baseHeaders };
     }
 
     async ExecuteGraphQL<TData, TVariables extends Record<string, unknown> = Record<string, unknown>>(

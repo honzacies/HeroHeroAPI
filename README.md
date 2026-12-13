@@ -168,6 +168,12 @@ bun run typecheck  # Strict TypeScript check (tsc --noEmit)
 bun run build      # Emit JS + .d.ts declarations to dist/
 ```
 
+## To-do
+
+- [ ] Add login flow instead of requiring manual session cookies
+- [ ] Explore and map more of the `/explore` endpoint
+- [ ] Add phone device simulation (mobile headers / `User-Agent` presets)
+
 ## License
 
 [MIT](LICENSE) © [honzacies](https://github.com/honzacies)

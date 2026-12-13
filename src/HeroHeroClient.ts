@@ -35,6 +35,22 @@ export class HeroHeroClient {
         return this.Request.HasCookies();
     }
 
+    SetHeader(name: string, value: string): void {
+        this.Request.SetHeader(name, value);
+    }
+
+    SetHeaders(headers: Record<string, string>): void {
+        this.Request.SetHeaders(headers);
+    }
+
+    ResetHeaders(): void {
+        this.Request.ResetHeaders();
+    }
+
+    GetHeaders(): Record<string, string> {
+        return this.Request.GetHeaders();
+    }
+
     GetViewer() {
         return GetViewer(this.Request);
     }

@@ -107,4 +107,26 @@ describe("HeroHeroClient", () => {
         expect(streams[0]?.type).toBe("video");
         expect(streams[0]?.videoStreamUrl).toBe("https://cdn.example.com/master.m3u8");
     });
+
+    test("allows rewriting and resetting default headers via HeroHeroClient", async () => {
+        let sentHeaders: Record<string, string> = {};
+        const client = new HeroHeroClient({
+            fetchFn: (async (_url, init) => {
+                sentHeaders = (init?.headers as Record<string, string>) ?? {};
+                return new Response(JSON.stringify({ data: { user: null } }), { status: 200 });
+            }) as typeof fetch,
+        });
+
+        client.SetHeader("X-Device-Id", "custom-device-123");
+        client.SetHeaders({ "x-graphql-client-version": "7.0.0", "X-Custom": "hello" });
+        await client.GetProfile("u1");
+
+        expect(sentHeaders["X-Device-Id"]).toBe("custom-device-123");
+        expect(sentHeaders["x-graphql-client-version"]).toBe("7.0.0");
+        expect(sentHeaders["X-Custom"]).toBe("hello");
+
+        client.ResetHeaders();
+        expect(client.GetHeaders()["X-Custom"]).toBeUndefined();
+        expect(client.GetHeaders()["X-Device-Id"]).toBe("72857gxgQvUXdnsOB-vMr");
+    });
 });
