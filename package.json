@@ -1,7 +1,6 @@
 {
   "name": "@honzacies/herohero-api",
-  "author": "herohero-api",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Type-rich, zero-dependency TypeScript wrapper for the HeroHero GraphQL API.",
   "type": "module",
   "main": "./dist/index.js",
@@ -22,7 +21,8 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "tester": "bun run internal/tester/server.ts"
   },
   "keywords": [
     "herohero",

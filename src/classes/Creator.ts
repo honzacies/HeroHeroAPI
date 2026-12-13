@@ -1,5 +1,12 @@
 import type { CreatorCategory, ImageAsset, SocialLink, UserAnalytics, UserTier } from "./Common";
 
+export interface UserDetails {
+    id: string;
+    name: string;
+    path: string;
+    subscribable: boolean;
+}
+
 export interface CreatorCounts {
     posts: number;
     supporters: number;
@@ -51,6 +58,7 @@ export interface Creator {
         couponMethod?: string | null;
     } | null;
     verified: boolean;
+    role?: string | null;
     isModerator?: boolean;
     image?: ImageAsset | null;
     coverImage?: ImageAsset | null;

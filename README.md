@@ -115,7 +115,7 @@ src/
 ├── Errors.ts                     # HeroHeroAuthError, HeroHeroAccessError, HeroHeroNetworkError
 ├── Types.ts                      # Barrel re-export of all class/model definitions
 ├── endpoints/
-│   ├── ProfileEndpoints.ts       # GetViewer, GetProfile
+│   ├── ProfileEndpoints.ts       # ActiveSessionUser, GetUserDetails, GetProfile
 │   ├── PostEndpoints.ts          # GetPostDetail, ListCreatorPosts, comments, media extraction
 │   └── DiscoveryEndpoints.ts     # CategoryCreators, SearchUsers, SearchPosts, SearchEvents
 └── classes/
@@ -145,7 +145,8 @@ const creator = await GetProfile(handler, "creator_id_here");
 
 | Method | Auth required | Returns |
 | --- | --- | --- |
-| `GetViewer()` | Yes | `Promise<Creator>` |
+| `ActiveSessionUser()` | Yes | `Promise<Creator>` |
+| `GetUserDetails(userId)` | No | `Promise<UserDetails \| null>` |
 | `GetProfile(creatorId, options?)` | Optional (`isOwnProfile` / `isModerator`) | `Promise<Creator \| null>` |
 | `GetPostDetail(postId, options?)` | For full paywalled content | `Promise<HeroHeroPost \| null>` |
 | `ListCreatorPosts(creatorId, options?)` | Optional | `Promise<CursorPage<HeroHeroPost>>` |

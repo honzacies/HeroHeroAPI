@@ -2,6 +2,8 @@ export const HEROHERO_GRAPHQL_URL = "https://svc-prod.herohero.co/graphql/";
 
 export const DEFAULT_HEROHERO_HEADERS: Record<string, string> = {
     "Content-Type": "application/json",
+    "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
     "X-Device-Id": "72857gxgQvUXdnsOB-vMr",
     "x-graphql-client-name": "graphql-request",
     "x-graphql-client-version": "6.1.0",
@@ -139,27 +141,103 @@ fragment PostCompleteContentPoll on Poll {
   }
 }`;
 
-export const QUERY_GET_VIEWER = `
-query GetViewer {
+export const QUERY_ACTIVE_SESSION_USER = `
+query ActiveSessionUser {
   viewer {
+    id
+    currency
+    role
+    createdAt
+    path
+    name
+    email
+    language
+    exploreEligible
+    hasVerifiedEmail
+    avatarVariant
+    image {
+      ...ImageAsset
+    }
+    hasRssFeed
+    livestream {
+      streamUrl
+      streamKey
+    }
+    categories {
+      ...CategoryFragment
+    }
+    isOfAge
+    counts {
+      pendingRequests
+      supporters
+      posts
+      invoices
+    }
+    profileType
+    hasSpotifyExport
+    tierMonthly {
+      priceCents
+      currency
+    }
+    tierYearly {
+      priceCents
+      currency
+    }
+    discord {
+      id
+      guildId
+    }
+    hasSpotifyConnection
+    lastChargeFailedAt
+    verified
+    companies {
+      company {
+        name
+        country
+        iban
+        companyType
+        vatType
+        address
+        birthDate
+        city
+        firstName
+        id
+        lastName
+        oneStopShopAt
+        phone
+        postalCode
+        state
+        vatId
+      }
+    }
+    socialLinks {
+      name
+      url
+    }
+    hasEventsEnabled
+    subscribable
+  }
+}
+fragment ImageAsset on ImageAsset {
+  url
+  width
+  height
+  hidden
+}
+fragment CategoryFragment on Category {
+  id
+  name
+  slug
+  postCount
+}`;
+
+export const QUERY_GET_USER_DETAILS = `
+query GetUserDetails($id: ID!) {
+  user(id: $id) {
     id
     name
     path
-    verified
-    avatarVariant
-    profileType
-    image {
-      url
-      width
-      height
-      hidden
-    }
-    counts {
-      supporters
-      following
-      supporting
-      followers
-    }
+    subscribable
   }
 }`;
 
@@ -168,6 +246,7 @@ query GetProfile($userId: ID!, $isModerator: Boolean!, $isOwnProfile: Boolean!) 
   user(id: $userId) {
     avatarVariant
     ...SubscribeModalCreator
+    ...CreatorCta
     currency
     bio
     spotifyShowId
@@ -205,6 +284,16 @@ query GetProfile($userId: ID!, $isModerator: Boolean!, $isOwnProfile: Boolean!) 
       expires
       cancelAtPeriodEnd
       type
+      applePaidPrice {
+        priceCents
+        currency
+      }
+      couponAppliedForMonths
+      couponAppliedForYears
+      couponAppliedForDays
+      couponExpiresAt
+      couponMethod
+      isRecurringBlik
       period
       tier {
         id
@@ -241,10 +330,7 @@ query GetProfile($userId: ID!, $isModerator: Boolean!, $isOwnProfile: Boolean!) 
       creatorThreads
     }
     categories {
-      id
-      name
-      slug
-      postCount
+      ...CategoryFragment
     }
     socialLinks {
       name
@@ -268,9 +354,75 @@ query GetProfile($userId: ID!, $isModerator: Boolean!, $isOwnProfile: Boolean!) 
     }
   }
 }
-${FRAGMENT_SUBSCRIBE_CREATOR}
-${FRAGMENT_IMAGE_ASSET}
-${FRAGMENT_USER_TIER}`;
+
+fragment SubscribeModalCreator on User {
+  id
+  name
+  path
+  subscribable
+  hasBlockedMe
+  paymentMethods
+  bundleIds
+  analytics {
+    ...UserAnalytics
+  }
+  isFollowing
+}
+
+fragment UserAnalytics on UserAnalytics {
+  facebookPixelId
+  tiktokPixelId
+  googleAdsConversionId
+  googleAdsConversionId
+  googleAdsConversionLabel
+  ga4Stream
+  leadHub
+}
+
+fragment CreatorCta on User {
+  id
+  path
+  name
+  profileType
+  isFollowing
+  subscribeRequestState
+  hasBlockedMe
+  subscribable
+  subscription {
+    status
+    type
+  }
+  tierMonthly {
+    id
+  }
+  tierYearly {
+    id
+  }
+  autoTrialOffer {
+    durationCount
+    durationUnit
+  }
+}
+
+fragment ImageAsset on ImageAsset {
+  url
+  width
+  height
+  hidden
+}
+
+fragment UserTier on Tier {
+  id
+  currency
+  priceCents
+}
+
+fragment CategoryFragment on Category {
+  id
+  name
+  slug
+  postCount
+}`;
 
 export const QUERY_GET_POST_DETAIL = `
 query GetPostDetailPageQuery($id: ID!) {
@@ -422,7 +574,7 @@ query ListCreatorPosts($first: Int, $after: String, $filter: PostFilter, $sort: 
         counts { comments replies saves }
         user {
           id avatarVariant name verified path isDeleted
-          image { url }
+          image { url blurhash }
           profileType
           tierMonthly { ...UserTier }
           tierYearly { ...UserTier }
@@ -463,7 +615,7 @@ query ListCreatorPosts($first: Int, $after: String, $filter: PostFilter, $sort: 
         savedPostInfo { savedAt }
         counts { comments replies saves }
         bolt { totalCount myCount uniqueCount }
-        user { id avatarVariant name verified path isDeleted hasBlockedMe image { url } profileType }
+        user { id avatarVariant name verified path isDeleted hasBlockedMe image { url blurhash } profileType }
         ...PreviewPostAssets
         title
         text

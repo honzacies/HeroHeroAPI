@@ -130,7 +130,10 @@ export async function ListCreatorPosts(
         creatorId,
         ...(options?.isPreviewable !== undefined ? { isPreviewable: options.isPreviewable } : {}),
     };
-    const sort = options?.sortBy ? { by: options.sortBy, order: options.sortOrder ?? "DESC" } : undefined;
+    const sort = {
+        by: options?.sortBy ?? "VIEWS",
+        order: options?.sortOrder ?? "DESC",
+    };
 
     const data = await handler.ExecuteGraphQL<{ posts?: PostConnectionResponse }>(
         "ListCreatorPosts",
@@ -139,7 +142,7 @@ export async function ListCreatorPosts(
             first: options?.first ?? 12,
             after: options?.after ?? null,
             filter,
-            ...(sort ? { sort } : {}),
+            sort,
         },
     );
     return ToCursorPage(data.posts);

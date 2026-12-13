@@ -10,7 +10,7 @@ import {
 describe("HeroHeroClient", () => {
     test("throws HeroHeroAuthError immediately when calling auth-required route without cookies", async () => {
         const client = new HeroHeroClient();
-        await expect(client.GetViewer()).rejects.toThrow(HeroHeroAuthError);
+        await expect(client.ActiveSessionUser()).rejects.toThrow(HeroHeroAuthError);
     });
 
     test("serializes Cookie header and parses GetProfile response", async () => {
@@ -159,7 +159,7 @@ describe("HeroHeroClient", () => {
                     variables: Record<string, unknown>;
                 };
                 calls.push({ op: body.operationName, vars: body.variables });
-                if (body.operationName === "GetViewer") {
+                if (body.operationName === "ActiveSessionUser") {
                     return new Response(JSON.stringify({ data: { viewer: viewerPayload } }), { status: 200 });
                 }
                 return new Response(JSON.stringify({ data: { user: null } }), { status: 200 });
@@ -188,5 +188,22 @@ describe("HeroHeroClient", () => {
             op: "GetProfile",
             vars: { userId: "u1", isModerator: true, isOwnProfile: true },
         });
+    });
+
+    test("ListCreatorPosts always includes sort defaulting to VIEWS DESC", async () => {
+        let sentVars: Record<string, unknown> = {};
+        const client = new HeroHeroClient({
+            fetchFn: (async (_url, init) => {
+                const body = JSON.parse(String(init?.body)) as { variables: Record<string, unknown> };
+                sentVars = body.variables;
+                return new Response(
+                    JSON.stringify({ data: { posts: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } }),
+                    { status: 200 },
+                );
+            }) as typeof fetch,
+        });
+
+        await client.ListCreatorPosts("u1");
+        expect(sentVars.sort).toEqual({ by: "VIEWS", order: "DESC" });
     });
 });

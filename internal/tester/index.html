@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HeroHeroAPI • Internal Tester</title>
+    <style>
+        :root {
+            --bg: #111018;
+            --surface: #1b1926;
+            --surface-2: #242133;
+            --surface-hover: #2d2940;
+            --accent: #7567d9;
+            --accent-hover: #877ae6;
+            --text: #f2f0f8;
+            --text-muted: #9e99b5;
+            --ok: #5ce0a8;
+            --err: #ff8e9e;
+            --warn: #f4c66a;
+            --radius: 12px;
+            --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            height: 100%;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        .sidebar {
+            background: var(--surface);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            overflow-y: auto;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        .pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            color: var(--text-muted);
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin: 0 0 8px 0;
+        }
+
+        .method-group { display: flex; flex-direction: column; gap: 4px; }
+
+        .method-btn {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            color: var(--text);
+            border: none;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 13px;
+            font-family: var(--mono);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.12s ease;
+        }
+        .method-btn:hover { background: var(--surface-hover); }
+        .method-btn.active {
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+        .method-tag {
+            font-family: var(--sans);
+            font-size: 10px;
+            opacity: 0.75;
+        }
+
+        .config-box {
+            background: var(--surface-2);
+            border-radius: var(--radius);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label.field-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: none;
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 13px;
+            font-family: var(--sans);
+            outline: none;
+        }
+        textarea {
+            font-family: var(--mono);
+            font-size: 12px;
+            resize: vertical;
+        }
+        input:focus, select:focus, textarea:focus {
+            box-shadow: 0 0 0 2px rgba(117, 103, 217, 0.55);
+        }
+
+        .main {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .method-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .method-title {
+            margin: 0;
+            font-size: 20px;
+            font-family: var(--mono);
+        }
+        .method-desc {
+            margin: 4px 0 0 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+        .btn {
+            border: none;
+            border-radius: 9px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--surface-2);
+            color: var(--text);
+            transition: background 0.12s ease;
+        }
+        .btn:hover { background: var(--surface-hover); }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .args-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-top: 20px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .checkbox-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+        }
+
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .status-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--surface-2);
+        }
+        .badge.ok { color: var(--ok); }
+        .badge.err { color: var(--err); }
+        .badge.warn { color: var(--warn); }
+
+        .tabs { display: flex; gap: 6px; }
+        .tab-btn {
+            border: none;
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--surface-2);
+            color: var(--text-muted);
+        }
+        .tab-btn.active {
+            background: var(--text);
+            color: var(--bg);
+        }
+
+        pre {
+            margin: 0;
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 14px;
+            font-family: var(--mono);
+            font-size: 12.5px;
+            line-height: 1.5;
+            overflow: auto;
+            max-height: 58vh;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .trace-item {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .trace-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <h1>HeroHeroAPI Tester</h1>
+                <span class="pill">internal</span>
+            </div>
+
+            <div class="config-box">
+                <div>
+                    <label class="field-label" for="cookieInput">Cookies (optional)</label>
+                    <textarea id="cookieInput" rows="2" placeholder="session=...; csrf=..."></textarea>
+                </div>
+                <div>
+                    <label class="field-label" for="headersInput">Override Headers JSON (optional)</label>
+                    <textarea id="headersInput" rows="2" placeholder='{"X-Device-Id": "custom"}'></textarea>
+                </div>
+            </div>
+
+            <div id="methodList"></div>
+        </aside>
+
+        <main class="main">
+            <section class="card">
+                <div class="method-header">
+                    <div>
+                        <h2 id="methodTitle" class="method-title">GetProfile</h2>
+                        <p id="methodDesc" class="method-desc"></p>
+                    </div>
+                    <div class="btn-row">
+                        <button id="presetBtn" class="btn" type="button">Fill Example</button>
+                        <button id="runBtn" class="btn btn-primary" type="button">Run (Ctrl+Enter)</button>
+                    </div>
+                </div>
+
+                <div id="argsForm" class="args-grid"></div>
+            </section>
+
+            <section class="card">
+                <div class="status-bar">
+                    <div class="status-badges">
+                        <span id="statusBadge" class="badge">Ready</span>
+                        <span id="durationBadge" class="badge">0 ms</span>
+                        <span id="countBadge" class="badge hidden"></span>
+                    </div>
+                    <div class="btn-row">
+                        <div class="tabs">
+                            <button class="tab-btn active" data-tab="output" type="button">Response</button>
+                            <button class="tab-btn" data-tab="traces" type="button">HTTP Trace (<span id="traceCount">0</span>)</button>
+                        </div>
+                        <button id="copyBtn" class="btn" type="button">Copy JSON</button>
+                    </div>
+                </div>
+
+                <pre id="outputPre">Click "Run" to execute the selected HeroHeroClient method.</pre>
+                <div id="tracesPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const METHODS = [
+            {
+                group: "Profile",
+                name: "ActiveSessionUser",
+                auth: true,
+                desc: "Fetch the currently logged-in session user (requires valid session cookies).",
+                fields: [],
+                preset: {},
+                buildArgs: () => [],
+            },
+            {
+                group: "Profile",
+                name: "GetUserDetails",
+                auth: false,
+                desc: "Fetch minimal user details (id, name, path, subscribable) by user ID.",
+                fields: [
+                    { key: "userId", label: "userId", type: "text", placeholder: "ucyasbvvsemyq" },
+                ],
+                preset: { userId: "ucyasbvvsemyq" },
+                buildArgs: (v) => [v.userId || ""],
+            },
+            {
+                group: "Profile",
+                name: "GetProfile",
+                auth: false,
+                desc: "Fetch a creator profile by ID. Safely falls back isModerator/isOwnProfile to false when unconfirmed.",
+                fields: [
+                    { key: "creatorId", label: "creatorId", type: "text", placeholder: "owlqpbqshcqkh" },
+                    { key: "isOwnProfile", label: "isOwnProfile", type: "checkbox" },
+                    { key: "isModerator", label: "isModerator", type: "checkbox" },
+                ],
+                preset: { creatorId: "owlqpbqshcqkh", isOwnProfile: false, isModerator: false },
+                buildArgs: (v) => [
+                    v.creatorId || "",
+                    { isOwnProfile: Boolean(v.isOwnProfile), isModerator: Boolean(v.isModerator) },
+                ],
+            },
+            {
+                group: "Posts",
+                name: "GetPostDetail",
+                auth: false,
+                desc: "Fetch a single post by ID. Can optionally enforce CompleteContentPost via requireFullAccess.",
+                fields: [
+                    { key: "postId", label: "postId", type: "text", placeholder: "Post ID" },
+                    { key: "requireFullAccess", label: "requireFullAccess", type: "checkbox" },
+                ],
+                preset: { postId: "", requireFullAccess: false },
+                buildArgs: (v) => [v.postId || "", { requireFullAccess: Boolean(v.requireFullAccess) }],
+            },
+            {
+                group: "Posts",
+                name: "ListCreatorPosts",
+                auth: false,
+                desc: "Paginated list of creator posts (defaults to sort: { by: VIEWS, order: DESC }).",
+                fields: [
+                    { key: "creatorId", label: "creatorId", type: "text", placeholder: "owlqpbqshcqkh" },
+                    { key: "sortBy", label: "sortBy", type: "select", options: ["VIEWS", "PUBLISHED_AT"] },
+                    { key: "sortOrder", label: "sortOrder", type: "select", options: ["DESC", "ASC"] },
+                    { key: "first", label: "first", type: "number", placeholder: "12" },
+                    { key: "after", label: "after cursor", type: "text", placeholder: "optional" },
+                    { key: "isPreviewable", label: "isPreviewable", type: "select", options: ["", "true", "false"] },
+                ],
+                preset: { creatorId: "owlqpbqshcqkh", sortBy: "VIEWS", sortOrder: "DESC", first: 5, after: "", isPreviewable: "" },
+                buildArgs: (v) => {
+                    const opts = {
+                        sortBy: v.sortBy || "VIEWS",
+                        sortOrder: v.sortOrder || "DESC",
+                        first: v.first ? Number(v.first) : 12,
+                        after: v.after || null,
+                    };
+                    if (v.isPreviewable === "true") opts.isPreviewable = true;
+                    if (v.isPreviewable === "false") opts.isPreviewable = false;
+                    return [v.creatorId || "", opts];
+                },
+            },
+            {
+                group: "Posts",
+                name: "ListPopularCreatorPosts",
+                auth: false,
+                desc: "List creator posts sorted by VIEWS DESC.",
+                fields: [
+                    { key: "creatorId", label: "creatorId", type: "text", placeholder: "owlqpbqshcqkh" },
+                    { key: "first", label: "first", type: "number", placeholder: "12" },
+                    { key: "after", label: "after cursor", type: "text", placeholder: "optional" },
+                ],
+                preset: { creatorId: "owlqpbqshcqkh", first: 5, after: "" },
+                buildArgs: (v) => [v.creatorId || "", { first: v.first ? Number(v.first) : 12, after: v.after || null }],
+            },
+            {
+                group: "Posts",
+                name: "ListProfileFeedPosts",
+                auth: false,
+                desc: "List creator profile feed posts with explicit sortBy and sortOrder.",
+                fields: [
+                    { key: "creatorId", label: "creatorId", type: "text", placeholder: "owlqpbqshcqkh" },
+                    { key: "sortBy", label: "sortBy", type: "select", options: ["PUBLISHED_AT", "VIEWS"] },
+                    { key: "sortOrder", label: "sortOrder", type: "select", options: ["DESC", "ASC"] },
+                    { key: "first", label: "first", type: "number", placeholder: "12" },
+                    { key: "after", label: "after cursor", type: "text", placeholder: "optional" },
+                ],
+                preset: { creatorId: "owlqpbqshcqkh", sortBy: "PUBLISHED_AT", sortOrder: "DESC", first: 5, after: "" },
+                buildArgs: (v) => [
+                    v.creatorId || "",
+                    {
+                        sortBy: v.sortBy || "PUBLISHED_AT",
+                        sortOrder: v.sortOrder || "DESC",
+                        first: v.first ? Number(v.first) : 12,
+                        after: v.after || null,
+                    },
+                ],
+            },
+            {
+                group: "Posts",
+                name: "ListPostComments",
+                auth: false,
+                desc: "List paginated comments on a post.",
+                fields: [
+                    { key: "postId", label: "postId", type: "text", placeholder: "Post ID" },
+                    { key: "first", label: "first", type: "number", placeholder: "20" },
+                    { key: "after", label: "after cursor", type: "text", placeholder: "optional" },
+                ],
+                preset: { postId: "", first: 10, after: "" },
+                buildArgs: (v) => [v.postId || "", { first: v.first ? Number(v.first) : 20, after: v.after || null }],
+            },
+            {
+                group: "Posts",
+                name: "GetFeaturedPosts",
+                auth: false,
+                desc: "List featured posts for a localization.",
+                fields: [
+                    { key: "localization", label: "localization", type: "text", placeholder: "en" },
+                    { key: "first", label: "first", type: "number", placeholder: "10" },
+                    { key: "after", label: "after cursor", type: "text", placeholder: "optional" },
+                ],
+                preset: { localization: "cs", first: 5, after: "" },
+                buildArgs: (v) => [{ localization: v.localization || "en", first: v.first ? Number(v.first) : 10, after: v.after || null }],
+            },
+            {
+                group: "Discovery",
+                name: "GetCategoryCreators",
+                auth: false,
+                desc: "List creators in a category ID.",
+                fields: [
+                    { key: "categoryId", label: "categoryId", type: "text", placeholder: "Category ID" },
+                    { key: "first", label: "first", type: "number", placeholder: "20" },
+                    { key: "sortBy", label: "sortBy", type: "text", placeholder: "POPULARITY" },
+                    { key: "sortOrder", label: "sortOrder", type: "select", options: ["DESC", "ASC"] },
+                ],
+                preset: { categoryId: "", first: 10, sortBy: "POPULARITY", sortOrder: "DESC" },
+                buildArgs: (v) => [
+                    v.categoryId || "",
+                    {
+                        first: v.first ? Number(v.first) : 20,
+                        sortBy: v.sortBy || "POPULARITY",
+                        sortOrder: v.sortOrder || "DESC",
+                    },
+                ],
+            },
+            {
+                group: "Discovery",
+                name: "SearchUsers",
+                auth: false,
+                desc: "Search HeroHero creators by text query.",
+                fields: [
+                    { key: "query", label: "query", type: "text", placeholder: "sherlock" },
+                    { key: "first", label: "first", type: "number", placeholder: "20" },
+                ],
+                preset: { query: "sherlock", first: 5 },
+                buildArgs: (v) => [v.query || "", v.first ? Number(v.first) : 20],
+            },
+            {
+                group: "Discovery",
+                name: "SearchPosts",
+                auth: false,
+                desc: "Search HeroHero posts by text query.",
+                fields: [
+                    { key: "query", label: "query", type: "text", placeholder: "podcast" },
+                    { key: "first", label: "first", type: "number", placeholder: "20" },
+                ],
+                preset: { query: "podcast", first: 5 },
+                buildArgs: (v) => [v.query || "", v.first ? Number(v.first) : 20],
+            },
+            {
+                group: "Discovery",
+                name: "SearchEvents",
+                auth: false,
+                desc: "Search HeroHero IRL events.",
+                fields: [
+                    { key: "query", label: "query", type: "text", placeholder: "live" },
+                    { key: "first", label: "first", type: "number", placeholder: "20" },
+                    { key: "after", label: "after cursor", type: "text", placeholder: "optional" },
+                ],
+                preset: { query: "live", first: 5, after: "" },
+                buildArgs: (v) => [v.query || "", { first: v.first ? Number(v.first) : 20, after: v.after || null }],
+            },
+            {
+                group: "Client",
+                name: "GetHeaders",
+                auth: false,
+                desc: "Inspect the resolved request headers currently active on HeroHeroClient.",
+                fields: [],
+                preset: {},
+                buildArgs: () => [],
+            },
+        ];
+
+        const state = {
+            selected: METHODS[1],
+            values: {},
+            activeTab: "output",
+            lastJson: "",
+        };
+
+        const cookieInput = document.getElementById("cookieInput");
+        const headersInput = document.getElementById("headersInput");
+        cookieInput.value = localStorage.getItem("hh_tester_cookies") || "";
+        headersInput.value = localStorage.getItem("hh_tester_headers") || "";
+        cookieInput.addEventListener("input", () => localStorage.setItem("hh_tester_cookies", cookieInput.value));
+        headersInput.addEventListener("input", () => localStorage.setItem("hh_tester_headers", headersInput.value));
+
+        function RenderSidebar() {
+            const container = document.getElementById("methodList");
+            container.innerHTML = "";
+            const groups = [...new Set(METHODS.map((m) => m.group))];
+            for (const group of groups) {
+                const wrap = document.createElement("div");
+                const lbl = document.createElement("p");
+                lbl.className = "section-label";
+                lbl.textContent = group;
+                wrap.appendChild(lbl);
+
+                const list = document.createElement("div");
+                list.className = "method-group";
+                for (const m of METHODS.filter((x) => x.group === group)) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "method-btn" + (state.selected.name === m.name ? " active" : "");
+                    btn.innerHTML = `<span>${m.name}</span>${m.auth ? '<span class="method-tag">auth</span>' : ""}`;
+                    btn.addEventListener("click", () => SelectMethod(m));
+                    list.appendChild(btn);
+                }
+                wrap.appendChild(list);
+                container.appendChild(wrap);
+            }
+        }
+
+        function SelectMethod(method, usePreset = false) {
+            state.selected = method;
+            state.values = usePreset ? { ...method.preset } : {};
+            RenderSidebar();
+            RenderForm();
+        }
+
+        function RenderForm() {
+            const m = state.selected;
+            document.getElementById("methodTitle").textContent = m.name;
+            document.getElementById("methodDesc").textContent = m.desc;
+
+            const form = document.getElementById("argsForm");
+            form.innerHTML = "";
+
+            if (m.fields.length === 0) {
+                const empty = document.createElement("div");
+                empty.style.color = "var(--text-muted)";
+                empty.style.fontSize = "13px";
+                empty.textContent = "No arguments required.";
+                form.appendChild(empty);
+                return;
+            }
+
+            for (const f of m.fields) {
+                const wrap = document.createElement("div");
+                if (f.type === "checkbox") {
+                    const label = document.createElement("label");
+                    label.className = "checkbox-row";
+                    const cb = document.createElement("input");
+                    cb.type = "checkbox";
+                    cb.checked = Boolean(state.values[f.key]);
+                    cb.addEventListener("change", () => { state.values[f.key] = cb.checked; });
+                    const span = document.createElement("span");
+                    span.textContent = f.label;
+                    label.appendChild(cb);
+                    label.appendChild(span);
+                    wrap.appendChild(label);
+                } else if (f.type === "select") {
+                    const label = document.createElement("label");
+                    label.className = "field-label";
+                    label.textContent = f.label;
+                    const sel = document.createElement("select");
+                    for (const opt of f.options) {
+                        const o = document.createElement("option");
+                        o.value = opt;
+                        o.textContent = opt === "" ? "(default / omit)" : opt;
+                        sel.appendChild(o);
+                    }
+                    sel.value = state.values[f.key] ?? f.options[0];
+                    state.values[f.key] = sel.value;
+                    sel.addEventListener("change", () => { state.values[f.key] = sel.value; });
+                    wrap.appendChild(label);
+                    wrap.appendChild(sel);
+                } else {
+                    const label = document.createElement("label");
+                    label.className = "field-label";
+                    label.textContent = f.label;
+                    const inp = document.createElement("input");
+                    inp.type = f.type;
+                    inp.placeholder = f.placeholder || "";
+                    inp.value = state.values[f.key] ?? "";
+                    inp.addEventListener("input", () => { state.values[f.key] = inp.value; });
+                    wrap.appendChild(label);
+                    wrap.appendChild(inp);
+                }
+                form.appendChild(wrap);
+            }
+        }
+
+        function SetTab(tab) {
+            state.activeTab = tab;
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+            document.getElementById("outputPre").classList.toggle("hidden", tab !== "output");
+            const tp = document.getElementById("tracesPanel");
+            tp.classList.toggle("hidden", tab !== "traces");
+            tp.style.display = tab === "traces" ? "flex" : "none";
+        }
+
+        async function RunMethod() {
+            const runBtn = document.getElementById("runBtn");
+            const statusBadge = document.getElementById("statusBadge");
+            const durationBadge = document.getElementById("durationBadge");
+            const countBadge = document.getElementById("countBadge");
+            const outputPre = document.getElementById("outputPre");
+            const tracesPanel = document.getElementById("tracesPanel");
+
+            let customHeaders;
+            const rawHeaders = headersInput.value.trim();
+            if (rawHeaders) {
+                try {
+                    customHeaders = JSON.parse(rawHeaders);
+                } catch {
+                    statusBadge.textContent = "Invalid Headers JSON";
+                    statusBadge.className = "badge err";
+                    return;
+                }
+            }
+
+            runBtn.disabled = true;
+            statusBadge.textContent = "Running…";
+            statusBadge.className = "badge warn";
+
+            try {
+                const res = await fetch("/api/invoke", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        method: state.selected.name,
+                        args: state.selected.buildArgs(state.values),
+                        cookies: cookieInput.value,
+                        headers: customHeaders,
+                    }),
+                });
+                const data = await res.json();
+
+                durationBadge.textContent = `${data.durationMs ?? 0} ms`;
+                document.getElementById("traceCount").textContent = String(data.traces?.length ?? 0);
+
+                if (data.ok) {
+                    statusBadge.textContent = "OK";
+                    statusBadge.className = "badge ok";
+                    const items = data.result && Array.isArray(data.result.items) ? data.result.items : null;
+                    if (items) {
+                        countBadge.textContent = `${items.length} items • hasNextPage=${Boolean(data.result.hasNextPage)}`;
+                        countBadge.classList.remove("hidden");
+                    } else {
+                        countBadge.classList.add("hidden");
+                    }
+                    state.lastJson = JSON.stringify(data.result, null, 2);
+                } else {
+                    statusBadge.textContent = data.error?.name || "Error";
+                    statusBadge.className = "badge err";
+                    countBadge.classList.add("hidden");
+                    state.lastJson = JSON.stringify(data.error, null, 2);
+                }
+
+                outputPre.textContent = state.lastJson;
+
+                tracesPanel.innerHTML = "";
+                for (const t of data.traces || []) {
+                    const div = document.createElement("div");
+                    div.className = "trace-item";
+                    const badgeCls = t.status >= 200 && t.status < 300 ? "ok" : "err";
+                    div.innerHTML = `
+                        <div class="trace-top">
+                            <span class="badge ${badgeCls}">${t.status}</span>
+                            <strong>${t.method}</strong>
+                            <span>${t.url}</span>
+                            ${t.operationName ? `<span class="pill">${t.operationName}</span>` : ""}
+                            <span class="pill">${t.durationMs} ms</span>
+                        </div>
+                        <pre style="max-height:200px;">${JSON.stringify({ variables: t.variables, headers: t.requestHeaders }, null, 2)}</pre>
+                    `;
+                    tracesPanel.appendChild(div);
+                }
+            } catch (err) {
+                statusBadge.textContent = "Tester Error";
+                statusBadge.className = "badge err";
+                outputPre.textContent = String(err);
+            } finally {
+                runBtn.disabled = false;
+            }
+        }
+
+        document.getElementById("presetBtn").addEventListener("click", () => {
+            state.values = { ...state.selected.preset };
+            RenderForm();
+        });
+        document.getElementById("runBtn").addEventListener("click", RunMethod);
+        document.getElementById("copyBtn").addEventListener("click", async () => {
+            if (!state.lastJson) return;
+            await navigator.clipboard.writeText(state.lastJson);
+            const btn = document.getElementById("copyBtn");
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy JSON"), 1200);
+        });
+        document.querySelectorAll(".tab-btn").forEach((b) =>
+            b.addEventListener("click", () => SetTab(b.dataset.tab))
+        );
+        window.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") RunMethod();
+        });
+
+        SelectMethod(METHODS[1], true);
+        SetTab("output");
+    </script>
+</body>
+</html>

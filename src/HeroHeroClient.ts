@@ -12,7 +12,7 @@ import {
     ListProfileFeedPosts,
     type ExtractedMediaStream,
 } from "./endpoints/PostEndpoints";
-import { GetProfile, GetViewer } from "./endpoints/ProfileEndpoints";
+import { ActiveSessionUser, GetProfile, GetUserDetails } from "./endpoints/ProfileEndpoints";
 
 export type { ExtractedMediaStream };
 
@@ -51,8 +51,12 @@ export class HeroHeroClient {
         return this.Request.GetHeaders();
     }
 
-    GetViewer() {
-        return GetViewer(this.Request);
+    ActiveSessionUser() {
+        return ActiveSessionUser(this.Request);
+    }
+
+    GetUserDetails(userId: string) {
+        return GetUserDetails(this.Request, userId);
     }
 
     GetProfile(creatorId: string, options?: Parameters<typeof GetProfile>[2]) {

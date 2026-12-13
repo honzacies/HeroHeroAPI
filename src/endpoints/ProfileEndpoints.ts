@@ -1,22 +1,35 @@
 import { HeroHeroAuthError } from "../Errors";
-import { QUERY_GET_PROFILE, QUERY_GET_VIEWER } from "../Queries";
+import { QUERY_ACTIVE_SESSION_USER, QUERY_GET_PROFILE, QUERY_GET_USER_DETAILS } from "../Queries";
 import type { RequestHandler } from "../RequestHandler";
-import type { Creator } from "../classes/Creator";
+import type { Creator, UserDetails } from "../classes/Creator";
 
-export async function GetViewer(handler: RequestHandler): Promise<Creator> {
+export async function ActiveSessionUser(handler: RequestHandler): Promise<Creator> {
     const data = await handler.ExecuteGraphQL<{ viewer?: Creator | null }>(
-        "GetViewer",
-        QUERY_GET_VIEWER,
+        "ActiveSessionUser",
+        QUERY_ACTIVE_SESSION_USER,
         {},
         { requiresAuth: true },
     );
     if (!data.viewer) {
         throw new HeroHeroAuthError("Session cookie is invalid or expired; viewer is null.", {
             statusCode: 401,
-            operationName: "GetViewer",
+            operationName: "ActiveSessionUser",
         });
     }
     return data.viewer;
+}
+
+export async function GetUserDetails(
+    handler: RequestHandler,
+    userId: string,
+): Promise<UserDetails | null> {
+    const data = await handler.ExecuteGraphQL<{ user?: UserDetails | null }>(
+        "GetUserDetails",
+        QUERY_GET_USER_DETAILS,
+        { id: userId },
+        { requiresAuth: false },
+    );
+    return data.user ?? null;
 }
 
 export async function GetProfile(
@@ -29,10 +42,12 @@ export async function GetProfile(
 
     if ((options?.isModerator || options?.isOwnProfile) && handler.HasCookies()) {
         try {
-            const viewer = await GetViewer(handler);
+            const viewer = await ActiveSessionUser(handler);
             if (viewer.id === creatorId) {
                 isOwnProfile = Boolean(options?.isOwnProfile);
-                isModerator = Boolean(options?.isModerator && viewer.isModerator);
+                isModerator = Boolean(
+                    options?.isModerator && (viewer.isModerator || viewer.role === "MODERATOR"),
+                );
             }
         } catch {
             // Fall back to false/false when viewer identity or moderator status cannot be confirmed
