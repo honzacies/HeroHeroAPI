@@ -129,4 +129,64 @@ describe("HeroHeroClient", () => {
         expect(client.GetHeaders()["X-Custom"]).toBeUndefined();
         expect(client.GetHeaders()["X-Device-Id"]).toBe("72857gxgQvUXdnsOB-vMr");
     });
+
+    test("GetProfile falls back isModerator and isOwnProfile to false without auth", async () => {
+        let sentVars: Record<string, unknown> = {};
+        const client = new HeroHeroClient({
+            fetchFn: (async (_url, init) => {
+                const body = JSON.parse(String(init?.body)) as {
+                    operationName: string;
+                    variables: Record<string, unknown>;
+                };
+                sentVars = body.variables;
+                return new Response(JSON.stringify({ data: { user: null } }), { status: 200 });
+            }) as typeof fetch,
+        });
+
+        await client.GetProfile("u1", { isModerator: true, isOwnProfile: true });
+        expect(sentVars).toEqual({ userId: "u1", isModerator: false, isOwnProfile: false });
+    });
+
+    test("GetProfile guards isModerator and isOwnProfile against viewer id and moderator status", async () => {
+        const calls: Array<{ op: string; vars: Record<string, unknown> }> = [];
+        let viewerPayload: Record<string, unknown> = { id: "other-user", name: "Other" };
+
+        const client = new HeroHeroClient({
+            cookies: { session: "abc" },
+            fetchFn: (async (_url, init) => {
+                const body = JSON.parse(String(init?.body)) as {
+                    operationName: string;
+                    variables: Record<string, unknown>;
+                };
+                calls.push({ op: body.operationName, vars: body.variables });
+                if (body.operationName === "GetViewer") {
+                    return new Response(JSON.stringify({ data: { viewer: viewerPayload } }), { status: 200 });
+                }
+                return new Response(JSON.stringify({ data: { user: null } }), { status: 200 });
+            }) as typeof fetch,
+        });
+
+        // Creator ID does not match logged-in user -> false / false
+        await client.GetProfile("u1", { isModerator: true, isOwnProfile: true });
+        expect(calls.at(-1)).toEqual({
+            op: "GetProfile",
+            vars: { userId: "u1", isModerator: false, isOwnProfile: false },
+        });
+
+        // Creator ID matches, but viewer has no moderator confirmation -> isOwnProfile: true, isModerator: false
+        viewerPayload = { id: "u1", name: "Self" };
+        await client.GetProfile("u1", { isModerator: true, isOwnProfile: true });
+        expect(calls.at(-1)).toEqual({
+            op: "GetProfile",
+            vars: { userId: "u1", isModerator: false, isOwnProfile: true },
+        });
+
+        // Creator ID matches and viewer confirms isModerator -> true / true
+        viewerPayload = { id: "u1", name: "Self", isModerator: true };
+        await client.GetProfile("u1", { isModerator: true, isOwnProfile: true });
+        expect(calls.at(-1)).toEqual({
+            op: "GetProfile",
+            vars: { userId: "u1", isModerator: true, isOwnProfile: true },
+        });
+    });
 });

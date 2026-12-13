@@ -24,15 +24,30 @@ export async function GetProfile(
     creatorId: string,
     options?: { isModerator?: boolean; isOwnProfile?: boolean },
 ): Promise<Creator | null> {
+    let isModerator = false;
+    let isOwnProfile = false;
+
+    if ((options?.isModerator || options?.isOwnProfile) && handler.HasCookies()) {
+        try {
+            const viewer = await GetViewer(handler);
+            if (viewer.id === creatorId) {
+                isOwnProfile = Boolean(options?.isOwnProfile);
+                isModerator = Boolean(options?.isModerator && viewer.isModerator);
+            }
+        } catch {
+            // Fall back to false/false when viewer identity or moderator status cannot be confirmed
+        }
+    }
+
     const data = await handler.ExecuteGraphQL<{ user?: Creator | null }>(
         "GetProfile",
         QUERY_GET_PROFILE,
         {
             userId: creatorId,
-            isModerator: Boolean(options?.isModerator),
-            isOwnProfile: Boolean(options?.isOwnProfile),
+            isModerator,
+            isOwnProfile,
         },
-        { requiresAuth: Boolean(options?.isOwnProfile || options?.isModerator) },
+        { requiresAuth: false },
     );
     return data.user ?? null;
 }

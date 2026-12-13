@@ -51,6 +51,7 @@ export interface Creator {
         couponMethod?: string | null;
     } | null;
     verified: boolean;
+    isModerator?: boolean;
     image?: ImageAsset | null;
     coverImage?: ImageAsset | null;
     subscription?: {
