@@ -1,0 +1,110 @@
+import { describe, expect, test } from "bun:test";
+import {
+    HeroHeroAccessError,
+    HeroHeroAuthError,
+    HeroHeroClient,
+    type CompleteContentPost,
+    type LimitedContentPost,
+} from "../src";
+
+describe("HeroHeroClient", () => {
+    test("throws HeroHeroAuthError immediately when calling auth-required route without cookies", async () => {
+        const client = new HeroHeroClient();
+        await expect(client.GetViewer()).rejects.toThrow(HeroHeroAuthError);
+    });
+
+    test("serializes Cookie header and parses GetProfile response", async () => {
+        let capturedCookie = "";
+        let capturedOp = "";
+        const client = new HeroHeroClient({
+            cookies: { session: "abc123", csrf: "xyz" },
+            fetchFn: (async (_url, init) => {
+                const headers = init?.headers as Record<string, string>;
+                capturedCookie = headers.Cookie ?? "";
+                const body = JSON.parse(String(init?.body)) as { operationName: string };
+                capturedOp = body.operationName;
+                return new Response(
+                    JSON.stringify({
+                        data: {
+                            user: {
+                                id: "u1",
+                                name: "Test Creator",
+                                path: "testcreator",
+                                subscribable: true,
+                                hasBlockedMe: false,
+                                bio: "Hello",
+                                profileType: "PUBLIC",
+                                verified: true,
+                            },
+                        },
+                    }),
+                    { status: 200, headers: { "Content-Type": "application/json" } },
+                );
+            }) as typeof fetch,
+        });
+
+        const creator = await client.GetProfile("u1");
+        expect(capturedOp).toBe("GetProfile");
+        expect(capturedCookie).toBe("session=abc123; csrf=xyz");
+        expect(creator?.name).toBe("Test Creator");
+    });
+
+    test("throws HeroHeroAuthError on 401 or GraphQL UNAUTHENTICATED", async () => {
+        const client401 = new HeroHeroClient({
+            fetchFn: (async () => new Response("Unauthorized", { status: 401 })) as typeof fetch,
+        });
+        await expect(client401.GetProfile("u1")).rejects.toThrow(HeroHeroAuthError);
+
+        const clientGql = new HeroHeroClient({
+            fetchFn: (async () =>
+                new Response(
+                    JSON.stringify({
+                        errors: [{ message: "Not logged in", extensions: { code: "UNAUTHENTICATED" } }],
+                    }),
+                    { status: 200 },
+                )) as typeof fetch,
+        });
+        await expect(clientGql.GetProfile("u1")).rejects.toThrow(HeroHeroAuthError);
+    });
+
+    test("throws HeroHeroAccessError when requireFullAccess is set on LimitedContentPost", async () => {
+        const lockedPost: LimitedContentPost = {
+            __typename: "LimitedContentPost",
+            id: "p1",
+            publishedAt: "2026-01-01T00:00:00Z",
+            user: { id: "u1", name: "Creator", path: "creator", verified: true },
+        };
+        const client = new HeroHeroClient({
+            fetchFn: (async () =>
+                new Response(JSON.stringify({ data: { post: lockedPost } }), { status: 200 })) as typeof fetch,
+        });
+
+        await expect(client.GetPostDetail("p1", { requireFullAccess: true })).rejects.toThrow(
+            HeroHeroAccessError,
+        );
+        expect(() => HeroHeroClient.ExtractMediaStreams(lockedPost)).toThrow(HeroHeroAccessError);
+    });
+
+    test("ExtractMediaStreams returns video/audio streams from CompleteContentPost", () => {
+        const unlocked: CompleteContentPost = {
+            __typename: "CompleteContentPost",
+            id: "p2",
+            publishedAt: "2026-01-01T00:00:00Z",
+            user: { id: "u1", name: "Creator", path: "creator", verified: true },
+            assets: [
+                {
+                    __typename: "PostGjirafaAsset",
+                    gjirafaId: "g123",
+                    hasVideo: true,
+                    videoStreamUrl: "https://cdn.example.com/master.m3u8",
+                    thumbnailUrl: "https://cdn.example.com/thumb.jpg",
+                    duration: 120,
+                },
+            ],
+        };
+        const streams = HeroHeroClient.ExtractMediaStreams(unlocked);
+        expect(streams).toHaveLength(1);
+        expect(streams[0]?.type).toBe("video");
+        expect(streams[0]?.videoStreamUrl).toBe("https://cdn.example.com/master.m3u8");
+    });
+});
