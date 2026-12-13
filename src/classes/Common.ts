@@ -64,5 +64,5 @@ export interface CursorPage<T> {
     hasNextPage: boolean;
 }
 
-export type PostSortBy = "PUBLISHED_AT" | "VIEWS" | "TERM_RELEVANCE";
+export type PostSortBy = "PINNED_AT" | "PUBLISHED_AT" | "VIEWS" | "TERM_RELEVANCE";
 export type SortOrder = "ASC" | "DESC";

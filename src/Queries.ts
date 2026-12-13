@@ -630,6 +630,197 @@ ${FRAGMENT_GJIRAFA_ASSET}
 ${FRAGMENT_POLL}
 ${FRAGMENT_PREVIEW_ASSETS}`;
 
+export const QUERY_LIST_PROFILE_FEED_POST = `
+query ListProfileFeedPost($first: Int, $afterPost: String, $postFilter: PostFilter, $postSort: PostSort) {
+  posts(first: $first, after: $afterPost, filter: $postFilter, sort: $postSort) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      id
+      __typename
+      pinnedAt
+      ... on LimitedContentPost {
+        ...ProfileFeedLimitedContentPost
+      }
+      ... on CompleteContentPost {
+        ...ProfileFeedCompletedContentPost
+      }
+      ... on PreviewContentPost {
+        ...ProfileFeedPreviewContentPost
+      }
+    }
+  }
+}
+
+fragment ProfileFeedLimitedContentPost on LimitedContentPost {
+  id
+  counts {
+    comments
+    replies
+    saves
+  }
+  bolt {
+    totalCount
+    myCount
+    uniqueCount
+  }
+  publishedAt
+  user {
+    ...User
+    isDeleted
+    image {
+      url
+    }
+    profileType
+  }
+  savedPostInfo {
+    savedAt
+  }
+}
+
+fragment User on User {
+  id
+  avatarVariant
+  name
+  verified
+  path
+}
+
+fragment ProfileFeedCompletedContentPost on CompleteContentPost {
+  __typename
+  id
+  bolt {
+    totalCount
+    myCount
+    uniqueCount
+  }
+  counts {
+    comments
+    replies
+    saves
+  }
+  user {
+    ...User
+    isDeleted
+    image {
+      url
+      blurhash
+    }
+    profileType
+    tierMonthly {
+      ...UserTier
+    }
+    tierYearly {
+      ...UserTier
+    }
+    subscription {
+      status
+    }
+    subscribeRequestState
+  }
+  publishedAt
+  isAgeRestricted
+  isSponsored
+  savedPostInfo {
+    savedAt
+  }
+  text
+  textHtml
+  title
+  state
+  assets {
+    __typename
+    ... on PostImageAsset {
+      url
+      width
+      height
+      isInlined
+    }
+    ... on PostGjirafaLivestreamAsset {
+      gjirafaId
+      thumbnailUrl
+      thumbnail {
+        url
+        width
+        height
+      }
+    }
+    ... on PostGjirafaAsset {
+      ...GjirafaAsset
+    }
+    ... on PostYoutubeAsset {
+      id
+      thumbnailUrl
+      thumbnail {
+        url
+        width
+        height
+      }
+    }
+    ... on PostDocumentAsset {
+      thumbnailUrl
+      thumbnail {
+        url
+        width
+        height
+      }
+      url
+      name
+    }
+    ... on PostBunnyAsset {
+      url
+    }
+  }
+  poll {
+    ...PostCompleteContentPoll
+  }
+}
+
+fragment ProfileFeedPreviewContentPost on PreviewContentPost {
+  id
+  pinnedAt
+  publishedAt
+  savedPostInfo {
+    savedAt
+  }
+  counts {
+    comments
+    replies
+    saves
+  }
+  bolt {
+    totalCount
+    myCount
+    uniqueCount
+  }
+  user {
+    ...User
+    isDeleted
+    hasBlockedMe
+    image {
+      url
+      blurhash
+    }
+    profileType
+  }
+  ...PreviewPostAssets
+  title
+  text
+  textHtml
+  poll {
+    options {
+      voteCount
+      title
+    }
+  }
+}
+${FRAGMENT_USER_TIER}
+${FRAGMENT_GJIRAFA_ASSET}
+${FRAGMENT_POLL}
+${FRAGMENT_PREVIEW_ASSETS}`;
+
 export const QUERY_LIST_POST_COMMENTS = `
 query ListPostComments($id: ID!, $first: Int, $after: String) {
   comments(id: $id, first: $first, after: $after) {

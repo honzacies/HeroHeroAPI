@@ -4,6 +4,7 @@ import {
     QUERY_GET_POST_DETAIL,
     QUERY_LIST_CREATOR_POSTS,
     QUERY_LIST_POST_COMMENTS,
+    QUERY_LIST_PROFILE_FEED_POST,
 } from "../Queries";
 import type { RequestHandler } from "../RequestHandler";
 import type { CursorPage, PageInfo, PostSortBy, SortOrder } from "../classes/Common";
@@ -166,20 +167,25 @@ export async function ListProfileFeedPosts(
     handler: RequestHandler,
     creatorId: string,
     options?: {
-        sortBy?: "VIEWS" | "PUBLISHED_AT";
+        sortBy?: "PINNED_AT" | "VIEWS" | "PUBLISHED_AT";
         sortOrder?: SortOrder;
         first?: number;
         after?: string | null;
+        categoryId?: string;
     },
 ): Promise<CursorPage<HeroHeroPost>> {
+    const postFilter: Record<string, unknown> = {
+        creatorId,
+        ...(options?.categoryId ? { categoryId: options.categoryId } : {}),
+    };
     const data = await handler.ExecuteGraphQL<{ posts?: PostConnectionResponse }>(
-        "ListCreatorPosts",
-        QUERY_LIST_CREATOR_POSTS,
+        "ListProfileFeedPost",
+        QUERY_LIST_PROFILE_FEED_POST,
         {
-            first: options?.first ?? 12,
-            after: options?.after ?? null,
-            filter: { creatorId },
-            sort: { by: options?.sortBy ?? "PUBLISHED_AT", order: options?.sortOrder ?? "DESC" },
+            afterPost: options?.after ?? null,
+            postFilter,
+            postSort: { by: options?.sortBy ?? "PINNED_AT", order: options?.sortOrder ?? "DESC" },
+            first: options?.first ?? 10,
         },
     );
     return ToCursorPage(data.posts);
