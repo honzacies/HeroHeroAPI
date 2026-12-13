@@ -261,6 +261,12 @@ query GetProfile($userId: ID!, $isModerator: Boolean!, $isOwnProfile: Boolean!) 
       supporters
     }
   }
+  adminUserDetails(id: $userId) @include(if: $isModerator) {
+    isPicked
+    creator {
+      stripeAccountId
+    }
+  }
 }
 ${FRAGMENT_SUBSCRIBE_CREATOR}
 ${FRAGMENT_IMAGE_ASSET}

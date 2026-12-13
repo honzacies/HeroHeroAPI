@@ -128,7 +128,7 @@ export async function ListCreatorPosts(
 ): Promise<CursorPage<HeroHeroPost>> {
     const filter: Record<string, unknown> = {
         creatorId,
-        isPreviewable: options?.isPreviewable ?? true,
+        ...(options?.isPreviewable !== undefined ? { isPreviewable: options.isPreviewable } : {}),
     };
     const sort = options?.sortBy ? { by: options.sortBy, order: options.sortOrder ?? "DESC" } : undefined;
 
