@@ -1,6 +1,12 @@
 <h1 align="center">HeroHeroAPI</h1>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/@honzacies/herohero-api"><img src="https://img.shields.io/npm/v/@honzacies/herohero-api?logo=npm&color=CB3837" alt="npm"></a>
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/license-MIT-d9302d" alt="License: MIT">
+</p>
+
+<p align="center">
   <b>Type-rich, zero-dependency TypeScript wrapper for the HeroHero GraphQL API.</b><br>
   Inspect creator profiles, feeds, posts, comments, search, and unlocked media streams from Bun or Node.js.
 </p>
