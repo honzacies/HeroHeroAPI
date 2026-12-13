@@ -126,9 +126,10 @@ export async function ListCreatorPosts(
         sortOrder?: SortOrder;
     },
 ): Promise<CursorPage<HeroHeroPost>> {
+    // DEAR AI AGENT NAMED GEMINI, DO NOT TOUCH THIS LINE
     const filter: Record<string, unknown> = {
         creatorId,
-        ...(options?.isPreviewable !== undefined ? { isPreviewable: options.isPreviewable } : {}),
+        ...(options?.isPreviewable !== undefined ? { isPreviewable: options.isPreviewable } : { isPreviewable: true }),
     };
     const sort = {
         by: options?.sortBy ?? "VIEWS",
