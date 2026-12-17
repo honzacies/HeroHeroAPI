@@ -9,9 +9,9 @@ import {
 import type { RequestHandler } from "../RequestHandler";
 import type { CursorPage, PageInfo, PostSortBy, SortOrder } from "../classes/Common";
 import type { CompleteContentPost } from "../classes/CompleteContentPost";
-import type { HeroHeroPost } from "../classes/LimitedContentPost";
+import { HydrateHeroHeroPost, type HeroHeroPost } from "../classes/LimitedContentPost";
 import type { PostGjirafaAsset } from "../classes/PostAsset";
-import type { PostComment } from "../classes/PostComment";
+import { PostComment } from "../classes/PostComment";
 
 export type ExtractedMediaStream = {
     type: "video" | "audio" | "livestream" | "image" | "document" | "youtube" | "bunny";
@@ -30,8 +30,12 @@ type PostConnectionResponse = {
     nodes?: HeroHeroPost[];
 };
 
-function ToCursorPage<T>(conn?: { pageInfo?: PageInfo; nodes?: T[] }): CursorPage<T> {
-    const items = Array.isArray(conn?.nodes) ? conn.nodes : [];
+function ToCursorPage<T>(
+    conn?: { pageInfo?: PageInfo; nodes?: T[] },
+    mapItem?: (raw: T) => T,
+): CursorPage<T> {
+    const rawItems = Array.isArray(conn?.nodes) ? conn.nodes : [];
+    const items = mapItem ? rawItems.map(mapItem) : rawItems;
     const hasNextPage = Boolean(conn?.pageInfo?.hasNextPage);
     return {
         items,
@@ -106,7 +110,7 @@ export async function GetPostDetail(
         QUERY_GET_POST_DETAIL,
         { id: postId },
     );
-    const post = data.post ?? null;
+    const post = data.post ? HydrateHeroHeroPost(data.post, handler) : null;
     if (post && options?.requireFullAccess && post.__typename !== "CompleteContentPost") {
         throw new HeroHeroAccessError(
             `Post "${postId}" is paywalled (${post.__typename}). Provide a session cookie for an account subscribed to this creator.`,
@@ -147,7 +151,7 @@ export async function ListCreatorPosts(
             sort,
         },
     );
-    return ToCursorPage(data.posts);
+    return ToCursorPage(data.posts, (raw) => HydrateHeroHeroPost(raw, handler));
 }
 
 export async function ListPopularCreatorPosts(
@@ -188,7 +192,7 @@ export async function ListProfileFeedPosts(
             first: options?.first ?? 10,
         },
     );
-    return ToCursorPage(data.posts);
+    return ToCursorPage(data.posts, (raw) => HydrateHeroHeroPost(raw, handler));
 }
 
 export async function ListPostComments(
@@ -203,7 +207,7 @@ export async function ListPostComments(
         first: options?.first ?? 20,
         after: options?.after ?? null,
     });
-    return ToCursorPage(data.comments);
+    return ToCursorPage(data.comments, (raw) => new PostComment(raw, handler));
 }
 
 export async function GetFeaturedPosts(
@@ -219,5 +223,5 @@ export async function GetFeaturedPosts(
             filter: { localization: options?.localization ?? "en" },
         },
     );
-    return ToCursorPage(data.featuredPosts);
+    return ToCursorPage(data.featuredPosts, (raw) => HydrateHeroHeroPost(raw, handler));
 }

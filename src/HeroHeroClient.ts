@@ -12,7 +12,15 @@ import {
     ListProfileFeedPosts,
     type ExtractedMediaStream,
 } from "./endpoints/PostEndpoints";
-import { ActiveSessionUser, GetProfile, GetUserDetails } from "./endpoints/ProfileEndpoints";
+import {
+    ActiveSessionUser,
+    ConnectedCommunity,
+    CreatorFollow,
+    GetProfile,
+    GetUserDetails,
+    GetViewerSubscription,
+    ListThread,
+} from "./endpoints/ProfileEndpoints";
 
 export type { ExtractedMediaStream };
 
@@ -61,6 +69,22 @@ export class HeroHeroClient {
 
     GetProfile(creatorId: string, options?: Parameters<typeof GetProfile>[2]) {
         return GetProfile(this.Request, creatorId, options);
+    }
+
+    CreatorFollow(creatorId: string) {
+        return CreatorFollow(this.Request, creatorId);
+    }
+
+    GetViewerSubscription(creatorId: string) {
+        return GetViewerSubscription(this.Request, creatorId);
+    }
+
+    ConnectedCommunity(ownerId: string) {
+        return ConnectedCommunity(this.Request, ownerId);
+    }
+
+    ListThread(communityId: string, options?: Parameters<typeof ListThread>[2]) {
+        return ListThread(this.Request, communityId, options);
     }
 
     GetPostDetail(postId: string, options?: Parameters<typeof GetPostDetail>[2]) {

@@ -1049,3 +1049,117 @@ query SearchEvents($query: String!, $endsAfter: DateTime!, $first: Int!) {
     }
   }
 }`;
+
+export const QUERY_CREATOR_FOLLOW = `
+mutation CreatorFollow($creatorId: ID!) {
+  creatorFollow(creatorId: $creatorId) {
+    success
+  }
+}`;
+
+export const QUERY_GET_VIEWER_SUBSCRIPTION = `
+query GetViewerSubscription($creatorId: ID!) {
+  viewerSubscription(creatorId: $creatorId) {
+    id
+    status
+    expires
+    period
+    tier {
+      priceCents
+      currency
+    }
+  }
+}`;
+
+export const QUERY_CONNECTED_COMMUNITY = `
+query ConnectedCommunity($filter: CommunityFilter) {
+  communities(filter: $filter, first: 1) {
+    nodes {
+      ...CommunitiesListItem
+      isMember
+      threadsCount
+    }
+  }
+}
+
+fragment CommunitiesListItem on Community {
+  id
+  slug
+  name
+  description
+  type
+  enabled
+  image {
+    ...ImageAsset
+  }
+}
+
+fragment ImageAsset on ImageAsset {
+  url
+  width
+  height
+  hidden
+}`;
+
+export const QUERY_LIST_THREAD = `
+query ListThread($communityId: ID!, $after: String, $sort: PostSort) {
+  posts(
+    after: $after
+    filter: {communityId: $communityId}
+    sort: $sort
+    first: 10
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      __typename
+      id
+      pinnedAt
+      ... on CompleteContentPost {
+        ...CompleteContentThread
+      }
+    }
+  }
+}
+
+fragment CompleteContentThread on CompleteContentPost {
+  text
+  textHtml
+  counts {
+    comments
+    replies
+  }
+  user {
+    id
+    path
+    verified
+    isDeleted
+    name
+    avatarVariant
+    image {
+      ...ImageAsset
+    }
+  }
+  assets {
+    ...CommunityPostImageAsset
+  }
+  voteScore
+  myVote
+  publishedAt
+}
+
+fragment ImageAsset on ImageAsset {
+  url
+  width
+  height
+  hidden
+}
+
+fragment CommunityPostImageAsset on PostImageAsset {
+  __typename
+  url
+  width
+  height
+}`;

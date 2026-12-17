@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+    CommunityInfo,
+    CompleteContentPost,
+    Creator,
     HeroHeroAccessError,
     HeroHeroAuthError,
     HeroHeroClient,
-    type CompleteContentPost,
+    ThreadPost,
+    ViewerSubscription,
     type LimitedContentPost,
 } from "../src";
 
@@ -205,5 +209,244 @@ describe("HeroHeroClient", () => {
 
         await client.ListCreatorPosts("u1");
         expect(sentVars.sort).toEqual({ by: "VIEWS", order: "DESC" });
+    });
+
+    test("FormatPriceCZK and GetProfile enrich tier.priceCZK without trailing .00", async () => {
+        const client = new HeroHeroClient({
+            fetchFn: (async () =>
+                new Response(
+                    JSON.stringify({
+                        data: {
+                            user: {
+                                id: "u1",
+                                name: "Test",
+                                path: "test",
+                                subscribable: true,
+                                hasBlockedMe: null,
+                                bio: "",
+                                profileType: "PUBLIC",
+                                verified: true,
+                                tierMonthly: { id: "CZK179", currency: "CZK", priceCents: 17900 },
+                                subscription: {
+                                    status: "PAST_DUE",
+                                    expires: "2027-01-16T11:24:52.000Z",
+                                    cancelAtPeriodEnd: false,
+                                    type: "STRIPE",
+                                    tier: { priceCents: 17950, currency: "CZK" },
+                                },
+                            },
+                        },
+                    }),
+                    { status: 200 },
+                )) as typeof fetch,
+        });
+
+        const profile = await client.GetProfile("u1");
+        expect(profile).toBeInstanceOf(Creator);
+        expect(profile?.tierMonthly?.priceCZK).toBe("179 CZK");
+        expect(profile?.subscription?.tier?.priceCZK).toBe("179.50 CZK");
+        expect(profile?.GetMonthlyPriceCZK()).toBe("179 CZK");
+        expect(profile?.GetSubscriptionPriceCZK()).toBe("179.50 CZK");
+        expect(profile?.IsSubscriptionPastDue()).toBe(true);
+        expect(profile?.HasActiveSubscription()).toBe(false);
+        expect(JSON.stringify(profile)).not.toContain("handler");
+    });
+
+    test("Creator, CommunityInfo, CompleteContentPost methods work directly on hydrated instances", async () => {
+        const calls: Array<{ op: string; vars: Record<string, unknown> }> = [];
+        const client = new HeroHeroClient({
+            cookies: { session: "abc" },
+            fetchFn: (async (_url, init) => {
+                const body = JSON.parse(String(init?.body)) as {
+                    operationName: string;
+                    variables: Record<string, unknown>;
+                };
+                calls.push({ op: body.operationName, vars: body.variables });
+
+                if (body.operationName === "GetProfile") {
+                    return new Response(
+                        JSON.stringify({
+                            data: {
+                                user: {
+                                    id: "havfvqctwlkeq",
+                                    name: "Creator",
+                                    path: "creator",
+                                    subscribable: true,
+                                    hasBlockedMe: null,
+                                    bio: "Bio",
+                                    profileType: "PUBLIC",
+                                    verified: true,
+                                    image: { url: "https://cdn.example.com/avatar.jpg" },
+                                    tierMonthly: { id: "CZK179", currency: "CZK", priceCents: 17900 },
+                                },
+                            },
+                        }),
+                        { status: 200 },
+                    );
+                }
+                if (body.operationName === "CreatorFollow") {
+                    return new Response(JSON.stringify({ data: { creatorFollow: { success: true } } }), { status: 200 });
+                }
+                if (body.operationName === "GetViewerSubscription") {
+                    return new Response(
+                        JSON.stringify({
+                            data: {
+                                viewerSubscription: {
+                                    id: "sub1",
+                                    status: "ACTIVE",
+                                    period: "MONTHLY",
+                                    tier: { priceCents: 17900, currency: "CZK" },
+                                },
+                            },
+                        }),
+                        { status: 200 },
+                    );
+                }
+                if (body.operationName === "ConnectedCommunity") {
+                    return new Response(
+                        JSON.stringify({
+                            data: {
+                                communities: {
+                                    nodes: [{ id: "c1", slug: "mikejepan", name: "Community", type: "CONNECTED", enabled: true }],
+                                },
+                            },
+                        }),
+                        { status: 200 },
+                    );
+                }
+                if (body.operationName === "GetPostDetailPageQuery") {
+                    return new Response(
+                        JSON.stringify({
+                            data: {
+                                post: {
+                                    __typename: "CompleteContentPost",
+                                    id: "p1",
+                                    publishedAt: "2026-12-16T08:31:55.910Z",
+                                    user: { id: "havfvqctwlkeq", name: "Creator", path: "creator", verified: true },
+                                    assets: [{ __typename: "PostGjirafaAsset", gjirafaId: "g1", videoStreamUrl: "https://cdn.example.com/v.m3u8", hasVideo: true }],
+                                },
+                            },
+                        }),
+                        { status: 200 },
+                    );
+                }
+                return new Response(
+                    JSON.stringify({
+                        data: {
+                            posts: {
+                                pageInfo: { hasNextPage: false, endCursor: null },
+                                nodes: [{ __typename: "CompleteContentPost", id: "t1", text: "Hello", voteScore: 5 }],
+                            },
+                        },
+                    }),
+                    { status: 200 },
+                );
+            }) as typeof fetch,
+        });
+
+        const creator = await client.GetProfile("havfvqctwlkeq");
+        expect(creator).toBeInstanceOf(Creator);
+        expect(creator?.GetAvatarUrl()).toBe("https://cdn.example.com/avatar.jpg");
+
+        const follow = await creator!.Follow();
+        expect(follow.success).toBe(true);
+
+        const sub = await creator!.GetViewerSubscription();
+        expect(sub).toBeInstanceOf(ViewerSubscription);
+        expect(sub?.IsActive()).toBe(true);
+        expect(sub?.GetPriceCZK()).toBe("179 CZK");
+
+        const community = await creator!.GetConnectedCommunity();
+        expect(community).toBeInstanceOf(CommunityInfo);
+
+        const thread = await community!.ListThread();
+        expect(thread.items[0]).toBeInstanceOf(ThreadPost);
+
+        const post = await client.GetPostDetail("p1");
+        expect(post).toBeInstanceOf(CompleteContentPost);
+        expect((post as CompleteContentPost).IsUnlocked()).toBe(true);
+        expect((post as CompleteContentPost).GetVideoStreamUrl()).toBe("https://cdn.example.com/v.m3u8");
+        expect(calls.map((c) => c.op)).toEqual([
+            "GetProfile",
+            "CreatorFollow",
+            "GetViewerSubscription",
+            "ConnectedCommunity",
+            "ListThread",
+            "GetPostDetailPageQuery",
+        ]);
+    });
+
+    test("CreatorFollow, GetViewerSubscription, ConnectedCommunity, and ListThread send expected ops", async () => {
+        const calls: Array<{ op: string; vars: Record<string, unknown> }> = [];
+        const client = new HeroHeroClient({
+            cookies: { session: "abc" },
+            fetchFn: (async (_url, init) => {
+                const body = JSON.parse(String(init?.body)) as {
+                    operationName: string;
+                    variables: Record<string, unknown>;
+                };
+                calls.push({ op: body.operationName, vars: body.variables });
+
+                if (body.operationName === "CreatorFollow") {
+                    return new Response(JSON.stringify({ data: { creatorFollow: { success: true } } }), { status: 200 });
+                }
+                if (body.operationName === "GetViewerSubscription") {
+                    return new Response(
+                        JSON.stringify({
+                            data: {
+                                viewerSubscription: {
+                                    id: "sub1",
+                                    status: "ACTIVE",
+                                    period: "MONTHLY",
+                                    tier: { priceCents: 17900, currency: "CZK" },
+                                },
+                            },
+                        }),
+                        { status: 200 },
+                    );
+                }
+                if (body.operationName === "ConnectedCommunity") {
+                    return new Response(
+                        JSON.stringify({
+                            data: {
+                                communities: {
+                                    nodes: [{ id: "c1", slug: "mikejepan", name: "Community", type: "CONNECTED", enabled: true }],
+                                },
+                            },
+                        }),
+                        { status: 200 },
+                    );
+                }
+                return new Response(
+                    JSON.stringify({
+                        data: {
+                            posts: {
+                                pageInfo: { hasNextPage: false, endCursor: null },
+                                nodes: [{ __typename: "CompleteContentPost", id: "t1", text: "Hello", voteScore: 5 }],
+                            },
+                        },
+                    }),
+                    { status: 200 },
+                );
+            }) as typeof fetch,
+        });
+
+        const follow = await client.CreatorFollow("havfvqctwlkeq");
+        expect(follow.success).toBe(true);
+
+        const sub = await client.GetViewerSubscription("havfvqctwlkeq");
+        expect(sub?.tier?.priceCZK).toBe("179 CZK");
+
+        const community = await client.ConnectedCommunity("mikeoganesjandnqgmopj");
+        expect(community?.id).toBe("c1");
+
+        const thread = await client.ListThread("c1");
+        expect(thread.items[0]?.id).toBe("t1");
+        expect(calls.map((c) => c.op)).toEqual([
+            "CreatorFollow",
+            "GetViewerSubscription",
+            "ConnectedCommunity",
+            "ListThread",
+        ]);
     });
 });

@@ -1,4 +1,6 @@
+export * from "./classes/BaseEntity";
 export * from "./classes/Common";
+export * from "./classes/Community";
 export * from "./classes/Creator";
 export * from "./classes/PostAsset";
 export * from "./classes/CompleteContentPost";

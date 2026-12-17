@@ -35,10 +35,11 @@ export interface UserAnalytics {
 }
 
 export interface UserTier {
-    id: string;
+    id?: string;
     currency: string;
     priceCents: number;
     discountedPriceCents?: number | null;
+    priceCZK?: string;
 }
 
 export interface CreatorCategory {

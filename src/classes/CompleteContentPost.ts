@@ -1,3 +1,6 @@
+import type { RequestHandler } from "../RequestHandler";
+import { ExtractMediaStreams, ListPostComments, type ExtractedMediaStream } from "../endpoints/PostEndpoints";
+import { HeroHeroEntity } from "./BaseEntity";
 import type { ImageAsset, UserTier } from "./Common";
 import type { PostAsset } from "./PostAsset";
 
@@ -45,10 +48,10 @@ export interface PostPoll {
     options: PostPollOption[];
 }
 
-export interface CompleteContentPost {
-    __typename: "CompleteContentPost";
-    id: string;
-    publishedAt: string;
+export class CompleteContentPost extends HeroHeroEntity {
+    __typename: "CompleteContentPost" = "CompleteContentPost";
+    id!: string;
+    publishedAt!: string;
     pinnedAt?: string | null;
     isNewsletter?: boolean;
     state?: string;
@@ -60,7 +63,42 @@ export interface CompleteContentPost {
     savedPostInfo?: { savedAt: string } | null;
     bolt?: PostBolt;
     counts?: PostCounts;
-    user: PostAuthor;
+    user!: PostAuthor;
     poll?: PostPoll | null;
-    assets: PostAsset[];
+    assets: PostAsset[] = [];
+
+    constructor(data: Partial<CompleteContentPost>, handler?: RequestHandler) {
+        super();
+        Object.assign(this, data);
+        this.__typename = "CompleteContentPost";
+        this.assets = Array.isArray(data.assets) ? data.assets : [];
+        this.AttachHandler(handler);
+    }
+
+    IsUnlocked(): this is CompleteContentPost {
+        return true;
+    }
+
+    ExtractMediaStreams(): ExtractedMediaStream[] {
+        return ExtractMediaStreams(this);
+    }
+
+    GetVideoStreamUrl(): string | null {
+        const video = this.ExtractMediaStreams().find((s) => s.videoStreamUrl);
+        return video?.videoStreamUrl ?? null;
+    }
+
+    GetAudioStreamUrl(): string | null {
+        const audio = this.ExtractMediaStreams().find((s) => s.audioStreamUrl || s.audioStaticUrl);
+        return audio?.audioStreamUrl ?? audio?.audioStaticUrl ?? null;
+    }
+
+    GetPublishedDate(): Date | null {
+        const date = new Date(this.publishedAt);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    ListComments(options?: { first?: number; after?: string | null }) {
+        return ListPostComments(this.RequireHandler(), this.id, options);
+    }
 }

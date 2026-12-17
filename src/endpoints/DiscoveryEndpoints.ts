@@ -5,17 +5,17 @@ import {
     QUERY_SEARCH_USERS,
 } from "../Queries";
 import type { RequestHandler } from "../RequestHandler";
-import type { IRLEvent } from "../classes/IRLEvent";
-import type { PostSearchResult } from "../classes/PostSearchResult";
-import type { SpotlightCreator } from "../classes/SpotlightCreator";
-import type { UserSearchResult } from "../classes/UserSearchResult";
+import { IRLEvent } from "../classes/IRLEvent";
+import { PostSearchResult } from "../classes/PostSearchResult";
+import { SpotlightCreator } from "../classes/SpotlightCreator";
+import { UserSearchResult } from "../classes/UserSearchResult";
 
 export async function GetCategoryCreators(
     handler: RequestHandler,
     categoryId: string,
     options?: { first?: number; localization?: string },
 ): Promise<SpotlightCreator[]> {
-    const data = await handler.ExecuteGraphQL<{ users?: { nodes?: SpotlightCreator[] } }>(
+    const data = await handler.ExecuteGraphQL<{ users?: { nodes?: Partial<SpotlightCreator>[] } }>(
         "CategoryCreators",
         QUERY_CATEGORY_CREATORS,
         {
@@ -27,7 +27,9 @@ export async function GetCategoryCreators(
             sort: { by: "SUBSCRIBERS", order: "DESC" },
         },
     );
-    return Array.isArray(data.users?.nodes) ? data.users.nodes : [];
+    return Array.isArray(data.users?.nodes)
+        ? data.users.nodes.map((node) => new SpotlightCreator(node, handler))
+        : [];
 }
 
 export async function SearchUsers(
@@ -35,12 +37,14 @@ export async function SearchUsers(
     query: string,
     first = 20,
 ): Promise<UserSearchResult[]> {
-    const data = await handler.ExecuteGraphQL<{ users?: { nodes?: UserSearchResult[] } }>(
+    const data = await handler.ExecuteGraphQL<{ users?: { nodes?: Partial<UserSearchResult>[] } }>(
         "SearchUsers",
         QUERY_SEARCH_USERS,
         { query, first },
     );
-    return Array.isArray(data.users?.nodes) ? data.users.nodes : [];
+    return Array.isArray(data.users?.nodes)
+        ? data.users.nodes.map((node) => new UserSearchResult(node, handler))
+        : [];
 }
 
 export async function SearchPosts(
@@ -48,12 +52,14 @@ export async function SearchPosts(
     query: string,
     first = 20,
 ): Promise<PostSearchResult[]> {
-    const data = await handler.ExecuteGraphQL<{ posts?: { nodes?: PostSearchResult[] } }>(
+    const data = await handler.ExecuteGraphQL<{ posts?: { nodes?: Partial<PostSearchResult>[] } }>(
         "SearchPosts",
         QUERY_SEARCH_POSTS,
         { query, first },
     );
-    return Array.isArray(data.posts?.nodes) ? data.posts.nodes : [];
+    return Array.isArray(data.posts?.nodes)
+        ? data.posts.nodes.map((node) => new PostSearchResult(node, handler))
+        : [];
 }
 
 export async function SearchEvents(
@@ -61,7 +67,7 @@ export async function SearchEvents(
     query: string,
     options?: { endsAfter?: string; first?: number },
 ): Promise<IRLEvent[]> {
-    const data = await handler.ExecuteGraphQL<{ events?: { nodes?: IRLEvent[] } }>(
+    const data = await handler.ExecuteGraphQL<{ events?: { nodes?: Partial<IRLEvent>[] } }>(
         "SearchEvents",
         QUERY_SEARCH_EVENTS,
         {
@@ -70,5 +76,7 @@ export async function SearchEvents(
             first: options?.first ?? 20,
         },
     );
-    return Array.isArray(data.events?.nodes) ? data.events.nodes : [];
+    return Array.isArray(data.events?.nodes)
+        ? data.events.nodes.map((node) => new IRLEvent(node, handler))
+        : [];
 }
